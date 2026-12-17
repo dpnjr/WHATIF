@@ -337,12 +337,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #fanHeading::after{content:"";margin-left:auto;width:110px;height:22px;background:radial-gradient(#487cff 1px,transparent 1.5px) 0 0/6px 6px;mask-image:linear-gradient(90deg,transparent,#0009)}
 #fanHeading #commentCount{background:none;color:var(--orange);font:italic 800 23px/1 var(--display);padding:0}
 #commentForm{margin-block:16px;grid-template-columns:minmax(90px,145px) 1fr auto}
-#commentForm #commentContext{display:none}
-#commentForm .note-choice{grid-row:2}
-#commentForm #fanName{min-width:0;width:100%}
-@media(max-width:600px){#commentForm .note-choice{grid-row:3}}
-#boardState{color:var(--muted);font-size:11px}
-#boardState:empty{display:none}
+#commentForm #commentContext,#commentForm .note-choice{display:none}
 #commentForm textarea{grid-column:2;min-height:44px;height:44px;line-height:26px;font-size:15px}
 #commentForm input{height:44px}
 #commentPanel :is(#commentSubmit,#commentLogin){background:var(--orange);border:0;color:#101115;font-weight:800;padding:0 18px;height:44px;font-size:15px}
@@ -575,7 +570,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. -->
 </div>
 
 </section>
-<section id="tacticsPanel" class="tactics panel" aria-labelledby="tacticsTitle"><div class="tactic-heading"><h2 id="tacticsTitle">战术板</h2><span class="board-tools"><span id="boardState"></span><button id="boardPlay" class="icon-btn" type="button" title="播放战术板" aria-label="播放战术板" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button></span></div>
+<section id="tacticsPanel" class="tactics panel" aria-labelledby="tacticsTitle"><div class="tactic-heading"><h2 id="tacticsTitle">战术板</h2><span class="board-tools"><button id="boardPlay" class="icon-btn" type="button" title="播放战术板" aria-label="播放战术板" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button></span></div>
 <div class="mini-court"><canvas id="previewCourt" role="img" aria-label="动态半场战术板"></canvas><div class="map-legend"><b></b> 进攻 <i></i> 防守</div></div>
 
 
@@ -600,7 +595,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. -->
 </div></details></div>
 <section id="commentPanel" aria-labelledby="fanHeading">
 <h2 id="fanHeading">球迷评论 <span id="commentCount">0</span></h2>
-<div id="commentGate"><button id="commentLogin" class="secondary" type="button">登录 / 注册</button></div><form id="commentForm" hidden><strong id="commentIdentity" hidden></strong><input id="fanName" maxlength="18" aria-label="球迷昵称" placeholder="昵称（可选）"><label for="fanComment" id="commentContext"></label><label class="note-choice">评论所选打法 <select id="noteChoice"><option value="current">跟随我当前的选择</option><option value="pass">分球底角</option><option value="drive">持球突破</option><option value="shot">急停跳投</option><option value="text">用评论文字作为打法</option><option value="plain" selected>普通评论</option></select></label><textarea id="fanComment" maxlength="280" required placeholder="写评论…" aria-label="评论内容"></textarea><button id="commentSubmit" class="secondary" type="submit">发表评论</button></form><p id="commentStatus" role="status"></p><div id="commentList"></div>
+<div id="commentGate"><button id="commentLogin" class="secondary" type="button">登录 / 注册</button></div><form id="commentForm" hidden><strong id="commentIdentity" hidden></strong><label for="fanComment" id="commentContext"></label><label class="note-choice">评论所选打法 <select id="noteChoice"><option value="current">跟随我当前的选择</option><option value="pass">分球底角</option><option value="drive">持球突破</option><option value="shot">急停跳投</option><option value="text">用评论文字作为打法</option><option value="plain" selected>普通评论</option></select></label><textarea id="fanComment" maxlength="280" required placeholder="写评论…" aria-label="评论内容"></textarea><button id="commentSubmit" class="secondary" type="submit">发表评论</button></form><p id="commentStatus" role="status"></p><div id="commentList"></div>
 </section></main>
 <dialog id="broadcastDialog"><div class="dialog-head"><h2 id="broadcastTitle">腾讯体育集锦</h2><button aria-label="关闭视频" id="broadcastClose" class="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="embedSlot"></div><div class="broadcast-foot"><a id="officialLink" target="_blank" rel="noopener">在腾讯视频打开 ↗</a></div></dialog>
 <dialog id="shareDialog"><div class="dialog-head"><h2>分享这次复盘</h2><button id="shareClose" class="close" aria-label="关闭分享"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="share-preview"><b id="shareTitle"></b><p id="shareRoute"></p></div><label class="include"><input type="checkbox" id="includeComments" checked> 附上评论</label><button class="primary" id="saveReview"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>保存互动复盘</button><button class="secondary" id="copySummary">复制文字摘要</button><p id="shareMsg" role="status"></p></dialog>
@@ -1465,7 +1460,6 @@ function tickPreview(now){
     b.position%=b.duration;
     if(!b.scored){
       renderScore(byId('mainScoring'),b.plan.scoring_assessment,b.plan.preset?'预设示例':'AI 评估',true);
-      byId('resultMore').hidden=false;
       b.scored=true;
     }
   }
@@ -1760,15 +1754,7 @@ function renderNotes(){
 }
 byId('commentForm').onsubmit=e=>{
   e.preventDefault();const text=byId('fanComment').value.trim();if(!text){byId('fanComment').focus();return}
-  if(hosted){postSocialComment(text);return}
-  const name=byId('fanName').value.trim()||'球迷';const items=notes();
-  const plan=publishPlan(text);
-  if(plan&&!plan.route){plan.route=text;plan.kind='custom';plan.clip=''}
-  const clipAtPost=clipKey();
-  items.push({id:crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36),name,text,route:plan?plan.route:'普通评论',plan,cut:cut()});
-  try{localStorage.setItem('whatif.notes.'+clipKey(),JSON.stringify(items));localStorage.setItem('whatif.nickname',JSON.stringify(name));byId('commentStatus').textContent='评论已保存。'}catch{byId('commentStatus').textContent='浏览器存储不可用，本次评论可随复盘副本保存。'}
-  if(plan?.clip)rememberClip({...continuation}).catch(()=>{if(clipAtPost===clipKey())byId('commentStatus').textContent='评论已保存，分支视频仅在本次页面或导出的复盘中可用。'});
-  byId('fanComment').value='';renderNotes();
+  postSocialComment(text);
 };
 function tab(comments){
   stopPair();
@@ -2014,7 +2000,6 @@ function renderAI(){
   byId('resultMore').hidden=!ready;
   if(!ready){byId('resultMore').open=false;byId('mainScoring').hidden=true;}
   byId('playBoard').hidden=!ready||!result.timeline;
-  byId('boardState').textContent=ready?(result.preset?'预设演示':'AI 推演'):'';
   byId('boardPlay').disabled=!ready||!result.timeline;
   byId('playBoard').disabled=Boolean(activeRequest);
   byId('prediction').textContent=ready?result.prediction:'';
@@ -2511,9 +2496,8 @@ function useSocialState(state){
   byId('commentIdentity').textContent=socialUser?.name||'';
 
   byId('commentIdentity').hidden=!hosted;
-  byId('fanName').hidden=hosted;
-  byId('commentGate').hidden=!hosted||!!socialUser;
-  byId('commentForm').hidden=hosted&&!socialUser;
+  byId('commentGate').hidden=!!socialUser;
+  byId('commentForm').hidden=!socialUser;
 }
 async function refreshSocialState(){
   if(!hosted)return;
@@ -2887,7 +2871,6 @@ async function initSocial(){
   setInterval(()=>{if(socialUser&&!document.hidden)refreshSocialState().catch(()=>{})},8000);
 }
 
-byId('fanName').value=storageRead('whatif.nickname','');
 initReview();
 initSocial().then(()=>{
   if(hosted&&location.hash==='#login'){
